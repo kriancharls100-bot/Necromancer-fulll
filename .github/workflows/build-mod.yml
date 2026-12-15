@@ -46,8 +46,9 @@ jobs:
           # Fix NeoForge 1.21.1 widget alpha access: AbstractWidget.alpha is protected.
           SCREEN_FILE="$PROJECT_DIR/src/main/java/com/thenecromancer/client/screen/ClassChoiceScreen.java"
           if [ -f "$SCREEN_FILE" ]; then
-            sed -i 's/w\\.alpha = a;/w.setAlpha(a);/' "$SCREEN_FILE"
+            sed -i 's/w\.alpha = a;/w.setAlpha(a);/' "$SCREEN_FILE"
             echo "Applied AbstractWidget alpha-access compatibility fix."
+            grep -n 'setAlpha\|alpha = a' "$SCREEN_FILE"
           else
             echo "::error::Expected source file not found: $SCREEN_FILE"
             exit 1
