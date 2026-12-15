@@ -50,6 +50,13 @@ jobs:
           else
             echo "ClassChoiceScreen.java not present; skipping optional compatibility patch."
           fi
+      - name: Inspect VFX source files
+        shell: bash
+        run: |
+          echo "===== VfxPayload.java ====="
+          sed -n '1,100p' "$PROJECT_DIR/src/main/java/com/thenecromancer/network/VfxPayload.java"
+          echo "===== VfxClient.java ====="
+          sed -n '1,100p' "$PROJECT_DIR/src/main/java/com/thenecromancer/client/vfx/VfxClient.java"
       - name: Set up Gradle 8.10.2
         uses: gradle/actions/setup-gradle@v4
         with:
