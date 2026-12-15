@@ -4,7 +4,7 @@ on:
   push:
     paths:
       - '.github/workflows/build-mod.yml'
-      - 'necromancer-full.zip'
+      - 'necromancer-v0.2.zip'
   workflow_dispatch:
 
 permissions:
@@ -16,17 +16,15 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
-
       - name: Set up Java 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
-
       - name: Extract mod project
         shell: bash
         run: |
-          unzip -q necromancer-full.zip -d extracted
+          unzip -q necromancer-v0.2.zip -d extracted
           PROJECT_FILE="$(find extracted -type f -name gradlew -print -quit)"
           if [ -z "$PROJECT_FILE" ]; then
             PROJECT_FILE="$(find extracted -type f -name build.gradle -print -quit)"
@@ -35,39 +33,32 @@ jobs:
             PROJECT_FILE="$(find extracted -type f -name build.gradle.kts -print -quit)"
           fi
           if [ -z "$PROJECT_FILE" ]; then
-            echo "::error::No Gradle project found inside necromancer-full.zip"
+            echo "::error::No Gradle project found inside necromancer-v0.2.zip"
             find extracted -maxdepth 5 -type f | head -200
             exit 1
           fi
           PROJECT_DIR="$(dirname "$PROJECT_FILE")"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
           echo "Gradle project directory: $PROJECT_DIR"
-
-          # Fix NeoForge 1.21.1 widget alpha access: AbstractWidget.alpha is protected.
           SCREEN_FILE="$PROJECT_DIR/src/main/java/com/thenecromancer/client/screen/ClassChoiceScreen.java"
           if [ -f "$SCREEN_FILE" ]; then
             sed -i 's/w\.alpha = a;/w.setAlpha(a);/' "$SCREEN_FILE"
-            echo "Applied AbstractWidget alpha-access compatibility fix."
-            grep -n 'setAlpha\|alpha = a' "$SCREEN_FILE"
+            echo "Applied/checking AbstractWidget alpha compatibility fix."
           else
-            echo "::error::Expected source file not found: $SCREEN_FILE"
-            exit 1
+            echo "ClassChoiceScreen.java not present; skipping optional compatibility patch."
           fi
-
       - name: Set up Gradle 8.10.2
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.10.2'
-
       - name: Build with Gradle
         shell: bash
         working-directory: ${{ env.PROJECT_DIR }}
         run: gradle --no-daemon clean build
-
       - name: Upload mod JARs
         uses: actions/upload-artifact@v4
         with:
-          name: necromancer-mod-jars
+          name: necromancer-v0.2-mod-jars
           path: ${{ env.PROJECT_DIR }}/build/libs/*.jar
           if-no-files-found: error
           retention-days: 14
