@@ -27,7 +27,38 @@ jobs:
       - name: Extract mod project
         run: |
           unzip -q necromancer-full.zip -d extracted
-          PROJECT_DIR="$(find extracted -type f \\( -name gradlew -o -name build.gradle -o -name build.gradle.kts \\) -printf '%h\\n' | sort | head -n 1)"
+          PROJECT_FILE="$(find extracted -type f | grep -E '/(gradlew|build.gradle|build.gradle.kts)
+          if [ -z "$PROJECT_DIR" ]; then
+            echo "No Gradle project found inside necromancer-full.zip."
+            echo "Archive contents:"
+            find extracted -maxdepth 4 -type f | head -200
+            exit 1
+          fi
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          echo "Gradle project: $PROJECT_DIR"
+
+      - name: Build with Gradle
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: |
+          if [ -f ./gradlew ]; then
+            chmod +x ./gradlew
+            ./gradlew --no-daemon build
+          else
+            echo "No Gradle wrapper found; installing Gradle 8.8."
+            sudo apt-get update
+            sudo apt-get install -y gradle
+            gradle --no-daemon build
+          fi
+
+      - name: Upload mod JARs
+        uses: actions/upload-artifact@v4
+        with:
+          name: necromancer-mod-jars
+          path: ${{ env.PROJECT_DIR }}/build/libs/*.jar
+          if-no-files-found: error
+          retention-days: 14
+ | head -n 1)"
+          PROJECT_DIR="$(dirname "$PROJECT_FILE")"
           if [ -z "$PROJECT_DIR" ]; then
             echo "No Gradle project found inside necromancer-full.zip."
             echo "Archive contents:"
