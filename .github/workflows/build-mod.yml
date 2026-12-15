@@ -24,6 +24,7 @@ jobs:
           java-version: '21'
 
       - name: Extract mod project
+        shell: bash
         run: |
           unzip -q necromancer-full.zip -d extracted
           PROJECT_FILE="$(find extracted -type f -name gradlew -print -quit)"
@@ -34,25 +35,23 @@ jobs:
             PROJECT_FILE="$(find extracted -type f -name build.gradle.kts -print -quit)"
           fi
           if [ -z "$PROJECT_FILE" ]; then
-            echo "No Gradle project found inside necromancer-full.zip."
+            echo "::error::No Gradle project found inside necromancer-full.zip"
             find extracted -maxdepth 5 -type f | head -200
             exit 1
           fi
           PROJECT_DIR="$(dirname "$PROJECT_FILE")"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
-          echo "Gradle project: $PROJECT_DIR"
+          echo "Gradle project directory: $PROJECT_DIR"
+
+      - name: Set up Gradle 8.10.2
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
 
       - name: Build with Gradle
+        shell: bash
         working-directory: ${{ env.PROJECT_DIR }}
-        run: |
-          if [ -f ./gradlew ]; then
-            chmod +x ./gradlew
-            ./gradlew --no-daemon build
-          else
-            sudo apt-get update
-            sudo apt-get install -y gradle
-            gradle --no-daemon build
-          fi
+        run: gradle --no-daemon clean build
 
       - name: Upload mod JARs
         uses: actions/upload-artifact@v4
