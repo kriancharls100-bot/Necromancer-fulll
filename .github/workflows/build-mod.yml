@@ -43,6 +43,16 @@ jobs:
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
           echo "Gradle project directory: $PROJECT_DIR"
 
+          # Fix NeoForge 1.21.1 widget alpha access: AbstractWidget.alpha is protected.
+          SCREEN_FILE="$PROJECT_DIR/src/main/java/com/thenecromancer/client/screen/ClassChoiceScreen.java"
+          if [ -f "$SCREEN_FILE" ]; then
+            sed -i 's/w\\.alpha = a;/w.setAlpha(a);/' "$SCREEN_FILE"
+            echo "Applied AbstractWidget alpha-access compatibility fix."
+          else
+            echo "::error::Expected source file not found: $SCREEN_FILE"
+            exit 1
+          fi
+
       - name: Set up Gradle 8.10.2
         uses: gradle/actions/setup-gradle@v4
         with:
