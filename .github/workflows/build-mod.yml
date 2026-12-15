@@ -50,13 +50,60 @@ jobs:
           else
             echo "ClassChoiceScreen.java not present; skipping optional compatibility patch."
           fi
-      - name: Inspect VFX source files
+      - name: Patch VFX payload compatibility
         shell: bash
         run: |
-          echo "===== VfxPayload.java ====="
-          sed -n '1,100p' "$PROJECT_DIR/src/main/java/com/thenecromancer/network/VfxPayload.java"
-          echo "===== VfxClient.java ====="
-          sed -n '1,100p' "$PROJECT_DIR/src/main/java/com/thenecromancer/client/vfx/VfxClient.java"
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          payload = Path("src/main/java/com/thenecromancer/network/VfxPayload.java")
+          client = Path("src/main/java/com/thenecromancer/client/vfx/VfxClient.java")
+
+          source = payload.read_text()
+          old_record = "public record VfxPayload(int type,"
+          if old_record not in source:
+              raise SystemExit("Expected VfxPayload record declaration was not found")
+          source = source.replace(old_record, "public record VfxPayload(int vfxType,", 1)
+
+          pattern = re.compile(
+              r"    public static final StreamCodec<ByteBuf, VfxPayload> CODEC = StreamCodec\\.composite\\(.*?VfxPayload::new\\);",
+              re.S,
+          )
+          codec = """    public static final StreamCodec<ByteBuf, VfxPayload> CODEC = StreamCodec.of(
+              (buf, payload) -> {
+                  ByteBufCodecs.VAR_INT.encode(buf, payload.vfxType());
+                  ByteBufCodecs.DOUBLE.encode(buf, payload.x());
+                  ByteBufCodecs.DOUBLE.encode(buf, payload.y());
+                  ByteBufCodecs.DOUBLE.encode(buf, payload.z());
+                  ByteBufCodecs.FLOAT.encode(buf, payload.a());
+                  ByteBufCodecs.FLOAT.encode(buf, payload.b());
+                  ByteBufCodecs.FLOAT.encode(buf, payload.c());
+                  ByteBufCodecs.VAR_INT.encode(buf, payload.data());
+              },
+              buf -> new VfxPayload(
+                  ByteBufCodecs.VAR_INT.decode(buf),
+                  ByteBufCodecs.DOUBLE.decode(buf),
+                  ByteBufCodecs.DOUBLE.decode(buf),
+                  ByteBufCodecs.DOUBLE.decode(buf),
+                  ByteBufCodecs.FLOAT.decode(buf),
+                  ByteBufCodecs.FLOAT.decode(buf),
+                  ByteBufCodecs.FLOAT.decode(buf),
+                  ByteBufCodecs.VAR_INT.decode(buf)
+              )
+          );"""
+          source, count = pattern.subn(codec, source, count=1)
+          if count != 1:
+              raise SystemExit("Expected VfxPayload composite codec was not found")
+          payload.write_text(source)
+
+          client_source = client.read_text()
+          old_call = "VfxType t = VfxType.byId(p.type());"
+          if old_call not in client_source:
+              raise SystemExit("Expected VfxClient VFX id lookup was not found")
+          client.write_text(client_source.replace(old_call, "VfxType t = VfxType.byId(p.vfxType());", 1))
+          print("Patched VfxPayload record field, packet codec, and VfxClient lookup.")
+          PY
       - name: Set up Gradle 8.10.2
         uses: gradle/actions/setup-gradle@v4
         with:
