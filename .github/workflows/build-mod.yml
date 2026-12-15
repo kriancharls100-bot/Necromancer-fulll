@@ -6,12 +6,15 @@ on:
       - '.github/workflows/build-mod.yml'
       - 'necromancer-v0.2.zip'
   workflow_dispatch:
+  issues:
+    types: [opened]
 
 permissions:
   contents: read
 
 jobs:
   build:
+    if: github.event_name != 'issues' || contains(github.event.issue.body, 'necromancer-v0.2-build-trigger-20261215')
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
