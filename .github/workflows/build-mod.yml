@@ -1,4 +1,5 @@
 name: Build Minecraft Mod
+# Build the Gradle project packaged in the repository ZIP.
 
 on:
   push:
