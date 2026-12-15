@@ -1,5 +1,4 @@
 name: Build Minecraft Mod
-# Build the Gradle project packaged in the repository ZIP.
 
 on:
   push:
@@ -27,44 +26,19 @@ jobs:
       - name: Extract mod project
         run: |
           unzip -q necromancer-full.zip -d extracted
-          PROJECT_FILE="$(find extracted -type f | grep -E '/(gradlew|build.gradle|build.gradle.kts)
-          if [ -z "$PROJECT_DIR" ]; then
+          PROJECT_FILE="$(find extracted -type f -name gradlew -print -quit)"
+          if [ -z "$PROJECT_FILE" ]; then
+            PROJECT_FILE="$(find extracted -type f -name build.gradle -print -quit)"
+          fi
+          if [ -z "$PROJECT_FILE" ]; then
+            PROJECT_FILE="$(find extracted -type f -name build.gradle.kts -print -quit)"
+          fi
+          if [ -z "$PROJECT_FILE" ]; then
             echo "No Gradle project found inside necromancer-full.zip."
-            echo "Archive contents:"
-            find extracted -maxdepth 4 -type f | head -200
+            find extracted -maxdepth 5 -type f | head -200
             exit 1
           fi
-          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
-          echo "Gradle project: $PROJECT_DIR"
-
-      - name: Build with Gradle
-        working-directory: ${{ env.PROJECT_DIR }}
-        run: |
-          if [ -f ./gradlew ]; then
-            chmod +x ./gradlew
-            ./gradlew --no-daemon build
-          else
-            echo "No Gradle wrapper found; installing Gradle 8.8."
-            sudo apt-get update
-            sudo apt-get install -y gradle
-            gradle --no-daemon build
-          fi
-
-      - name: Upload mod JARs
-        uses: actions/upload-artifact@v4
-        with:
-          name: necromancer-mod-jars
-          path: ${{ env.PROJECT_DIR }}/build/libs/*.jar
-          if-no-files-found: error
-          retention-days: 14
- | head -n 1)"
           PROJECT_DIR="$(dirname "$PROJECT_FILE")"
-          if [ -z "$PROJECT_DIR" ]; then
-            echo "No Gradle project found inside necromancer-full.zip."
-            echo "Archive contents:"
-            find extracted -maxdepth 4 -type f | head -200
-            exit 1
-          fi
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
           echo "Gradle project: $PROJECT_DIR"
 
@@ -75,7 +49,6 @@ jobs:
             chmod +x ./gradlew
             ./gradlew --no-daemon build
           else
-            echo "No Gradle wrapper found; installing Gradle 8.8."
             sudo apt-get update
             sudo apt-get install -y gradle
             gradle --no-daemon build
