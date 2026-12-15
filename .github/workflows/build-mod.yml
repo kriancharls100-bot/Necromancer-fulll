@@ -52,6 +52,7 @@ jobs:
           fi
       - name: Patch VFX payload compatibility
         shell: bash
+        working-directory: ${{ env.PROJECT_DIR }}
         run: |
           python3 - <<'PY'
           from pathlib import Path
@@ -67,7 +68,7 @@ jobs:
           source = source.replace(old_record, "public record VfxPayload(int vfxType,", 1)
 
           pattern = re.compile(
-              r"    public static final StreamCodec<ByteBuf, VfxPayload> CODEC = StreamCodec\\.composite\\(.*?VfxPayload::new\\);",
+              r"    public static final StreamCodec<ByteBuf, VfxPayload> CODEC = StreamCodec[.]composite[(].*?VfxPayload::new[)];",
               re.S,
           )
           codec = """    public static final StreamCodec<ByteBuf, VfxPayload> CODEC = StreamCodec.of(
