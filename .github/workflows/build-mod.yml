@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   build:
-    if: github.event_name != 'issues' || contains(github.event.issue.body, 'necromancer-v0.2-build-trigger-20261215')
+    if: github.event_name != 'issues' || contains(github.event.issue.body, 'necromancer-v0.3-build-trigger-20261217')
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
