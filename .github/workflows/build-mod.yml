@@ -105,6 +105,46 @@ jobs:
           client.write_text(client_source.replace(old_call, "VfxType t = VfxType.byId(p.vfxType());", 1))
           print("Patched VfxPayload record field, packet codec, and VfxClient lookup.")
           PY
+      - name: Patch GatherSyncPayload codec compatibility
+        shell: bash
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          payload = Path("src/main/java/com/thenecromancer/network/GatherSyncPayload.java")
+          source = payload.read_text()
+          pattern = re.compile(
+              r"public static final StreamCodec<ByteBuf,\\s*JobInfo>\\s+CODEC\\s*=\\s*StreamCodec[.]composite[(].*?JobInfo::new\\s*[)];",
+              re.S,
+          )
+          codec = """public static final StreamCodec<ByteBuf, JobInfo> CODEC = StreamCodec.of(
+              (buf, info) -> {
+                  net.minecraft.core.UUIDUtil.STREAM_CODEC.encode(buf, info.id());
+                  net.minecraft.network.codec.ByteBufCodecs.STRING_UTF8.encode(buf, info.block());
+                  net.minecraft.network.codec.ByteBufCodecs.VAR_INT.encode(buf, info.amount());
+                  net.minecraft.network.codec.ByteBufCodecs.VAR_INT.encode(buf, info.broken());
+                  net.minecraft.network.codec.ByteBufCodecs.VAR_INT.encode(buf, info.delivered());
+                  net.minecraft.network.codec.ByteBufCodecs.VAR_INT.encode(buf, info.workers());
+                  net.minecraft.network.codec.ByteBufCodecs.VAR_INT.encode(buf, info.state());
+              },
+              buf -> new JobInfo(
+                  net.minecraft.core.UUIDUtil.STREAM_CODEC.decode(buf),
+                  net.minecraft.network.codec.ByteBufCodecs.STRING_UTF8.decode(buf),
+                  net.minecraft.network.codec.ByteBufCodecs.VAR_INT.decode(buf),
+                  net.minecraft.network.codec.ByteBufCodecs.VAR_INT.decode(buf),
+                  net.minecraft.network.codec.ByteBufCodecs.VAR_INT.decode(buf),
+                  net.minecraft.network.codec.ByteBufCodecs.VAR_INT.decode(buf),
+                  net.minecraft.network.codec.ByteBufCodecs.VAR_INT.decode(buf)
+              )
+          );"""
+          source, count = pattern.subn(codec, source, count=1)
+          if count != 1:
+              raise SystemExit("Expected seven-field JobInfo composite codec was not found in GatherSyncPayload.java")
+          payload.write_text(source)
+          print("Replaced the unsupported seven-field composite with an equivalent manual StreamCodec.")
+          PY
       - name: Set up Gradle 8.10.2
         uses: gradle/actions/setup-gradle@v4
         with:
