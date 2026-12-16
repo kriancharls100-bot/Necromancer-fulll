@@ -116,7 +116,7 @@ jobs:
           payload = Path("src/main/java/com/thenecromancer/network/GatherSyncPayload.java")
           source = payload.read_text()
           pattern = re.compile(
-              r"public static final StreamCodec<ByteBuf,\\s*JobInfo>\\s+CODEC\\s*=\\s*StreamCodec[.]composite[(].*?JobInfo::new\\s*[)];",
+              r"public static final StreamCodec<ByteBuf,\s*JobInfo>\s+CODEC\s*=\s*StreamCodec[.]composite[(].*?JobInfo::new\s*[)];",
               re.S,
           )
           codec = """public static final StreamCodec<ByteBuf, JobInfo> CODEC = StreamCodec.of(
