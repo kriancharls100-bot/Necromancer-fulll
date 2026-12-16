@@ -4,7 +4,7 @@ on:
   push:
     paths:
       - '.github/workflows/build-mod.yml'
-      - 'necromancer-v0.2.zip'
+      - 'necromancer-v0.3.zip'
   workflow_dispatch:
   issues:
     types: [opened]
@@ -27,7 +27,7 @@ jobs:
       - name: Extract mod project
         shell: bash
         run: |
-          unzip -q necromancer-v0.2.zip -d extracted
+          unzip -q necromancer-v0.3.zip -d extracted
           PROJECT_FILE="$(find extracted -type f -name gradlew -print -quit)"
           if [ -z "$PROJECT_FILE" ]; then
             PROJECT_FILE="$(find extracted -type f -name build.gradle -print -quit)"
@@ -36,7 +36,7 @@ jobs:
             PROJECT_FILE="$(find extracted -type f -name build.gradle.kts -print -quit)"
           fi
           if [ -z "$PROJECT_FILE" ]; then
-            echo "::error::No Gradle project found inside necromancer-v0.2.zip"
+            echo "::error::No Gradle project found inside necromancer-v0.3.zip"
             find extracted -maxdepth 5 -type f | head -200
             exit 1
           fi
@@ -116,7 +116,7 @@ jobs:
       - name: Upload mod JARs
         uses: actions/upload-artifact@v4
         with:
-          name: necromancer-v0.2-mod-jars
+          name: necromancer-v0.3-mod-jars
           path: ${{ env.PROJECT_DIR }}/build/libs/*.jar
           if-no-files-found: error
           retention-days: 14
