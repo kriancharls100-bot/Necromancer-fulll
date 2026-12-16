@@ -115,11 +115,12 @@ jobs:
 
           payload = Path("src/main/java/com/thenecromancer/network/GatherSyncPayload.java")
           source = payload.read_text()
-          pattern = re.compile(
-              r"public static final StreamCodec<ByteBuf,\s*JobInfo>\s+CODEC\s*=\s*StreamCodec[.]composite[(].*?JobInfo::new\s*[)];",
-              re.S,
-          )
-          codec = """public static final StreamCodec<ByteBuf, JobInfo> CODEC = StreamCodec.of(
+          marker = source.find("JobInfo::new")
+          start = source.rfind("StreamCodec.composite(", 0, marker)
+          close = source.find(")", marker)
+          if marker < 0 or start < 0 or close < 0:
+              raise SystemExit("Could not locate the JobInfo composite codec in GatherSyncPayload.java")
+          codec = """StreamCodec.of(
               (buf, info) -> {
                   net.minecraft.core.UUIDUtil.STREAM_CODEC.encode(buf, info.id());
                   net.minecraft.network.codec.ByteBufCodecs.STRING_UTF8.encode(buf, info.block());
@@ -138,10 +139,8 @@ jobs:
                   net.minecraft.network.codec.ByteBufCodecs.VAR_INT.decode(buf),
                   net.minecraft.network.codec.ByteBufCodecs.VAR_INT.decode(buf)
               )
-          );"""
-          source, count = pattern.subn(codec, source, count=1)
-          if count != 1:
-              raise SystemExit("Expected seven-field JobInfo composite codec was not found in GatherSyncPayload.java")
+          )"""
+          source = source[:start] + codec + source[close + 1:]
           payload.write_text(source)
           print("Replaced the unsupported seven-field composite with an equivalent manual StreamCodec.")
           PY
