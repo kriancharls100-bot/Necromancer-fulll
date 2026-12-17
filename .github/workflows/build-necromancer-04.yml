@@ -59,6 +59,103 @@ jobs:
             printf 'mod_version=0.4.0\n' > "$project_dir/gradle.properties"
           fi
 
+          python3 - "$project_dir" <<'PY'
+          from pathlib import Path
+          import sys
+
+          root = Path(sys.argv[1]) / "src/main/java/com/thenecromancer"
+
+          vfx_payload = root / "network/VfxPayload.java"
+          vfx_payload.write_text("""package com.thenecromancer.network;
+
+          import com.thenecromancer.NecromancerMod;
+          import io.netty.buffer.ByteBuf;
+          import net.minecraft.network.codec.ByteBufCodecs;
+          import net.minecraft.network.codec.StreamCodec;
+          import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+
+          public record VfxPayload(int effectType, double x, double y, double z, float a, float b, float c, int data) implements CustomPacketPayload {
+              public static final Type<VfxPayload> TYPE = new Type<>(NecromancerMod.id("vfx"));
+              public static final StreamCodec<ByteBuf, VfxPayload> CODEC = StreamCodec.of(
+                      (buf, payload) -> {
+                          ByteBufCodecs.VAR_INT.encode(buf, payload.effectType());
+                          ByteBufCodecs.DOUBLE.encode(buf, payload.x());
+                          ByteBufCodecs.DOUBLE.encode(buf, payload.y());
+                          ByteBufCodecs.DOUBLE.encode(buf, payload.z());
+                          ByteBufCodecs.FLOAT.encode(buf, payload.a());
+                          ByteBufCodecs.FLOAT.encode(buf, payload.b());
+                          ByteBufCodecs.FLOAT.encode(buf, payload.c());
+                          ByteBufCodecs.VAR_INT.encode(buf, payload.data());
+                      },
+                      buf -> new VfxPayload(
+                              ByteBufCodecs.VAR_INT.decode(buf),
+                              ByteBufCodecs.DOUBLE.decode(buf),
+                              ByteBufCodecs.DOUBLE.decode(buf),
+                              ByteBufCodecs.DOUBLE.decode(buf),
+                              ByteBufCodecs.FLOAT.decode(buf),
+                              ByteBufCodecs.FLOAT.decode(buf),
+                              ByteBufCodecs.FLOAT.decode(buf),
+                              ByteBufCodecs.VAR_INT.decode(buf)));
+              @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+          }
+          """.replace("\n          ", "\n"))
+
+          gather_payload = root / "network/GatherSyncPayload.java"
+          gather_payload.write_text("""package com.thenecromancer.network;
+
+          import com.thenecromancer.NecromancerMod;
+          import io.netty.buffer.ByteBuf;
+          import net.minecraft.core.UUIDUtil;
+          import net.minecraft.network.codec.ByteBufCodecs;
+          import net.minecraft.network.codec.StreamCodec;
+          import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+
+          import java.util.List;
+          import java.util.UUID;
+
+          /** Server -> client: live gathering job progress. */
+          public record GatherSyncPayload(List<JobInfo> jobs) implements CustomPacketPayload {
+              public record JobInfo(UUID id, String block, int amount, int broken, int delivered, int workers, int state) {
+                  private static final StreamCodec<ByteBuf, String> BLOCK_CODEC = ByteBufCodecs.stringUtf8(128);
+                  public static final StreamCodec<ByteBuf, JobInfo> CODEC = StreamCodec.of(
+                          (buf, job) -> {
+                              UUIDUtil.STREAM_CODEC.encode(buf, job.id());
+                              BLOCK_CODEC.encode(buf, job.block());
+                              ByteBufCodecs.VAR_INT.encode(buf, job.amount());
+                              ByteBufCodecs.VAR_INT.encode(buf, job.broken());
+                              ByteBufCodecs.VAR_INT.encode(buf, job.delivered());
+                              ByteBufCodecs.VAR_INT.encode(buf, job.workers());
+                              ByteBufCodecs.VAR_INT.encode(buf, job.state());
+                          },
+                          buf -> new JobInfo(
+                                  UUIDUtil.STREAM_CODEC.decode(buf),
+                                  BLOCK_CODEC.decode(buf),
+                                  ByteBufCodecs.VAR_INT.decode(buf),
+                                  ByteBufCodecs.VAR_INT.decode(buf),
+                                  ByteBufCodecs.VAR_INT.decode(buf),
+                                  ByteBufCodecs.VAR_INT.decode(buf),
+                                  ByteBufCodecs.VAR_INT.decode(buf)));
+              }
+              public static final Type<GatherSyncPayload> TYPE = new Type<>(NecromancerMod.id("gather_sync"));
+              public static final StreamCodec<ByteBuf, GatherSyncPayload> CODEC =
+                      JobInfo.CODEC.apply(ByteBufCodecs.list(32)).map(GatherSyncPayload::new, GatherSyncPayload::jobs);
+              @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+          }
+          """.replace("\n          ", "\n"))
+
+          client_vfx = root / "client/vfx/VfxClient.java"
+          text = client_vfx.read_text()
+          if "p.type()" not in text:
+              raise SystemExit("Expected VfxPayload type accessor usage was not found in VfxClient.java")
+          client_vfx.write_text(text.replace("p.type()", "p.effectType()", 1))
+
+          class_screen = root / "client/screen/ClassChoiceScreen.java"
+          text = class_screen.read_text()
+          if "w.alpha = a;" not in text:
+              raise SystemExit("Expected protected alpha field access was not found in ClassChoiceScreen.java")
+          class_screen.write_text(text.replace("w.alpha = a;", "w.setAlpha(a);", 1))
+          PY
+
       - name: Build
         shell: bash
         run: |
