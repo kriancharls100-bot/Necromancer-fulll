@@ -63,7 +63,8 @@ jobs:
           from pathlib import Path
           import sys
 
-          root = Path(sys.argv[1]) / "src/main/java/com/thenecromancer"
+          project_root = Path(sys.argv[1])
+          root = project_root / "src/main/java/com/thenecromancer"
 
           vfx_payload = root / "network/VfxPayload.java"
           vfx_payload.write_text("""package com.thenecromancer.network;
@@ -155,7 +156,7 @@ jobs:
               raise SystemExit("Expected protected alpha field access was not found in ClassChoiceScreen.java")
           class_screen.write_text(text.replace("w.alpha = a;", "w.setAlpha(a);", 1))
 
-          mod_toml = root / "src/main/resources/META-INF/neoforge.mods.toml"
+          mod_toml = project_root / "src/main/resources/META-INF/neoforge.mods.toml"
           toml_text = mod_toml.read_text()
           if 'version = "0.1.0"' not in toml_text:
               raise SystemExit("Expected old mod version in neoforge.mods.toml was not found")
