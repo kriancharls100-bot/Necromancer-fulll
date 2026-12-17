@@ -1,4 +1,4 @@
-name: Build Necromancer 0.4
+name: Build Necromancer 0.5
 on:
   push:
     paths:
@@ -26,7 +26,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          zipfile="./necromancer-v0.4.zip"
+          zipfile="./necromancer-v0.5.zip"
           if [ ! -f "$zipfile" ]; then
             echo "Missing update archive: $zipfile"
             exit 1
@@ -51,12 +51,12 @@ jobs:
 
           if [ -f "$project_dir/gradle.properties" ]; then
             if grep -q '^mod_version=' "$project_dir/gradle.properties"; then
-              sed -i 's/^mod_version=.*/mod_version=0.4.0/' "$project_dir/gradle.properties"
+              sed -i 's/^mod_version=.*/mod_version=0.5.0/' "$project_dir/gradle.properties"
             else
-              printf '\nmod_version=0.4.0\n' >> "$project_dir/gradle.properties"
+              printf '\nmod_version=0.5.0\n' >> "$project_dir/gradle.properties"
             fi
           else
-            printf 'mod_version=0.4.0\n' > "$project_dir/gradle.properties"
+            printf 'mod_version=0.5.0\n' > "$project_dir/gradle.properties"
           fi
 
           python3 - "$project_dir" <<'PY'
@@ -160,7 +160,7 @@ jobs:
           toml_text = mod_toml.read_text()
           if 'version = "0.1.0"' not in toml_text:
               raise SystemExit("Expected old mod version in neoforge.mods.toml was not found")
-          mod_toml.write_text(toml_text.replace('version = "0.1.0"', 'version = "0.4.0"', 1))
+          mod_toml.write_text(toml_text.replace('version = "0.1.0"', 'version = "0.5.0"', 1))
           PY
 
       - name: Build
@@ -180,6 +180,6 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: necromancer-0.4
+          name: necromancer-0.5
           path: ${{ runner.temp }}/project/**/build/libs/*.jar
           if-no-files-found: error
