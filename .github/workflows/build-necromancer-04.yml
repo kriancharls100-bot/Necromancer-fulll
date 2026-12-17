@@ -35,7 +35,10 @@ jobs:
           mkdir -p "$RUNNER_TEMP/project"
           unzip -q "$zipfile" -d "$RUNNER_TEMP/project"
 
-          build_file="$(find "$RUNNER_TEMP/project" -type f \\( -name build.gradle -o -name build.gradle.kts \\) -print -quit)"
+          build_file="$(find "$RUNNER_TEMP/project" -type f -name 'build.gradle' -print -quit)"
+          if [ -z "$build_file" ]; then
+            build_file="$(find "$RUNNER_TEMP/project" -type f -name 'build.gradle.kts' -print -quit)"
+          fi
           if [ -z "$build_file" ]; then
             echo "No Gradle build.gradle or build.gradle.kts was found in the update ZIP."
             find "$RUNNER_TEMP/project" -maxdepth 4 -type f -print
