@@ -1,9 +1,9 @@
 name: Build Necromancer 0.6
-# Trigger v0.6 build
+# Build the uploaded v0.6 source archive
 on:
   push:
     paths:
-      - 'necromancer-v0.6.zip'
+      - 'necromancer-v0_6.zip'
       - '.github/workflows/build-necromancer-04.yml'
   workflow_dispatch:
 permissions:
@@ -25,8 +25,8 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/project"
-          unzip -q necromancer-v0.6.zip -d "$RUNNER_TEMP/project"
-          file=$(find "$RUNNER_TEMP/project" -name build.gradle -o -name build.gradle.kts | head -n 1)
+          unzip -q necromancer-v0_6.zip -d "$RUNNER_TEMP/project"
+          file=$(find "$RUNNER_TEMP/project" \( -name build.gradle -o -name build.gradle.kts \) -print -quit)
           test -n "$file"
           echo "PROJECT_DIR=$(dirname "$file")" >> "$GITHUB_ENV"
       - name: Build
