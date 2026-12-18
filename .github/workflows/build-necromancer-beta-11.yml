@@ -1,10 +1,10 @@
-name: Build Necromancer BETA 1.1
+name: Build Necromancer BETA 1.1.1
 
 on:
   push:
     paths:
       - '.github/workflows/build-necromancer-beta-11.yml'
-      - 'necromancer-beta-1.1.zip'
+      - 'necromancer-beta-1.1.1.zip'
   workflow_dispatch:
 
 permissions:
@@ -32,7 +32,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          zipfile="./necromancer-beta-1.1.zip"
+          zipfile="./necromancer-beta-1.1.1.zip"
           if [ ! -f "$zipfile" ]; then
             echo "::error::Missing update archive: $zipfile"
             exit 1
@@ -57,12 +57,12 @@ jobs:
 
           if [ -f "$project_dir/gradle.properties" ]; then
             if grep -q '^mod_version=' "$project_dir/gradle.properties"; then
-              sed -i 's/^mod_version=.*/mod_version=1.1.0/' "$project_dir/gradle.properties"
+              sed -i 's/^mod_version=.*/mod_version=1.1.1/' "$project_dir/gradle.properties"
             else
-              printf '\nmod_version=1.1.0\n' >> "$project_dir/gradle.properties"
+              printf '\nmod_version=1.1.1\n' >> "$project_dir/gradle.properties"
             fi
           else
-            printf 'mod_version=1.1.0\n' > "$project_dir/gradle.properties"
+            printf 'mod_version=1.1.1\n' > "$project_dir/gradle.properties"
           fi
 
           python3 - "$project_dir" <<'PY'
@@ -170,7 +170,7 @@ jobs:
               if 'version = "0.1.0"' in toml_text:
                   toml_text = toml_text.replace('version = "0.1.0"', 'version = "1.1.0"', 1)
                   mod_toml.write_text(toml_text)
-          print("Prepared Necromancer BETA 1.1 compatibility patches and version metadata.")
+          print("Prepared Necromancer BETA 1.1.1 compatibility patches and version metadata.")
           PY
 
       - name: Patch FinalePayload codec compatibility
@@ -262,11 +262,11 @@ jobs:
       - name: Upload mod JARs
         uses: actions/upload-artifact@v4
         with:
-          name: necromancer-beta-1.1
+          name: necromancer-beta-1.1.1
           path: ${{ runner.temp }}/project/**/build/libs/*.jar
           if-no-files-found: error
           retention-days: 14
 
-# Trigger build for the uploaded Necromancer BETA 1.1 archive.
+# Trigger build for the uploaded Necromancer BETA 1.1.1 archive.
 
-# Trigger BETA 1.1 Gradle build.
+# Trigger BETA 1.1.1 Gradle build.
