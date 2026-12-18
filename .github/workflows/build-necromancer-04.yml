@@ -1,4 +1,5 @@
 name: Build Necromancer 0.6
+# Trigger v0.6 build
 on:
   push:
     paths:
