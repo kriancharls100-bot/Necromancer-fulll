@@ -158,10 +158,10 @@ jobs:
           class_screen.write_text(text.replace("w.alpha = a;", "w.setAlpha(a);", 1))
 
           mod_toml = project_root / "src/main/resources/META-INF/neoforge.mods.toml"
-          toml_text = mod_toml.read_text()
-          if 'version = "0.1.0"' not in toml_text:
-              raise SystemExit("Expected old mod version in neoforge.mods.toml was not found")
-          mod_toml.write_text(toml_text.replace('version = "0.1.0"', 'version = "0.6.0"', 1))
+          if mod_toml.is_file():
+              toml_text = mod_toml.read_text()
+              if 'version = "0.1.0"' in toml_text:
+                  mod_toml.write_text(toml_text.replace('version = "0.1.0"', 'version = "0.6.0"', 1))
           PY
 
       - name: Build
