@@ -27,7 +27,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          zipfile="./necromancer-v0.6.zip"
+          zipfile="./necromancer-v0_6.zip"
           if [ ! -f "$zipfile" ]; then
             echo "Missing update archive: $zipfile"
             exit 1
