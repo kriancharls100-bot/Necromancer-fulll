@@ -173,6 +173,77 @@ jobs:
           print("Prepared Necromancer 0.9 compatibility patches and version metadata.")
           PY
 
+      - name: Patch FinalePayload codec compatibility
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - "$PROJECT_DIR" <<'PY'
+          from pathlib import Path
+          import re
+          import sys
+
+          root = Path(sys.argv[1])
+          path = root / "src/main/java/com/thenecromancer/network/FinalePayload.java"
+          source = path.read_text()
+
+          start = source.find("StreamCodec.composite(")
+          if start < 0:
+              if "StreamCodec.of(" in source:
+                  print("FinalePayload already uses a manual StreamCodec; no patch needed.")
+                  raise SystemExit(0)
+              raise SystemExit("Could not find FinalePayload StreamCodec.composite declaration.")
+
+          open_paren = source.find("(", start)
+          depth = 0
+          close_paren = -1
+          for i in range(open_paren, len(source)):
+              if source[i] == "(":
+                  depth += 1
+              elif source[i] == ")":
+                  depth -= 1
+                  if depth == 0:
+                      close_paren = i
+                      break
+          if close_paren < 0:
+              raise SystemExit("Unclosed FinalePayload composite codec.")
+
+          body = source[open_paren + 1:close_paren]
+          args, last, level = [], 0, 0
+          for i, ch in enumerate(body):
+              if ch in "([{<":
+                  level += 1
+              elif ch in ")]}>":
+                  level -= 1
+              elif ch == "," and level == 0:
+                  args.append(body[last:i].strip())
+                  last = i + 1
+          args.append(body[last:].strip())
+
+          if len(args) < 3 or len(args) % 2 != 1 or not args[-1].endswith("::new"):
+              raise SystemExit("Unexpected FinalePayload composite codec argument layout: " + str(len(args)))
+
+          pairs = list(zip(args[:-1:2], args[1:-1:2]))
+          encode_lines, decode_values = [], []
+          for codec, accessor in pairs:
+              match = re.search(r"::([A-Za-z_$][\w$]*)$", accessor)
+              if not match:
+                  raise SystemExit("Unsupported FinalePayload accessor: " + accessor)
+              field = match.group(1)
+              encode_lines.append(f"            {codec}.encode(buf, payload.{field}());")
+              decode_values.append(f"                {codec}.decode(buf)")
+          replacement = (
+              "StreamCodec.of(\n"
+              "        (buf, payload) -> {\n" + "\n".join(encode_lines) + "\n"
+              "        },\n"
+              "        buf -> new FinalePayload(\n" + ",\n".join(decode_values) + "\n"
+              "        )\n"
+              "    )"
+          )
+          source = source[:start] + replacement + source[close_paren + 1:]
+          path.write_text(source)
+          print(f"Patched FinalePayload manual StreamCodec with {len(pairs)} fields.")
+          PY
+
       - name: Build with Gradle
         shell: bash
         run: |
