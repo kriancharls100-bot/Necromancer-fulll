@@ -195,3 +195,5 @@ jobs:
           path: ${{ runner.temp }}/project/**/build/libs/*.jar
           if-no-files-found: error
           retention-days: 14
+
+# Trigger build for the uploaded Necromancer 0.8 archive.
